@@ -1,0 +1,1943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neural Pattern Tracker — 30-Day Journey</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --primary: #6C63FF;
+    --primary-light: #9D97FF;
+    --secondary: #43C6AC;
+    --accent: #F8BBD9;
+    --dark: #1A1A2E;
+    --card: #16213E;
+    --card2: #0F3460;
+    --text: #E8E8F0;
+    --text-muted: #9090B0;
+    --success: #56CFB2;
+    --warning: #FFB347;
+    --danger: #FF6B6B;
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--dark);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ─── HEADER ─── */
+  .header {
+    background: linear-gradient(135deg, #1A1A2E 0%, #16213E 100%);
+    border-bottom: 1px solid rgba(108,99,255,0.3);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(10px);
+  }
+  .header-brand { display: flex; align-items: center; gap: 12px; }
+  .header-brand .logo { font-size: 28px; }
+  .header-brand h1 { font-size: 1.3rem; font-weight: 700; background: linear-gradient(90deg, var(--primary-light), var(--secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .header-brand p { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+  .day-counter { background: rgba(108,99,255,0.2); border: 1px solid rgba(108,99,255,0.4); border-radius: 50px; padding: 6px 16px; font-size: 0.85rem; color: var(--primary-light); }
+
+  /* ─── NAV ─── */
+  .nav {
+    display: flex;
+    gap: 4px;
+    background: var(--card);
+    padding: 8px 32px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    overflow-x: auto;
+  }
+  .nav button {
+    padding: 8px 20px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    border-radius: 50px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: all 0.2s;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .nav button:hover { background: rgba(108,99,255,0.15); color: var(--text); }
+  .nav button.active { background: var(--primary); color: white; }
+
+  /* ─── MAIN ─── */
+  .main { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* ─── CARDS ─── */
+  .card {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .card-title { font-size: 1rem; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; color: var(--primary-light); }
+
+  /* ─── FORM ─── */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media(max-width:600px){ .form-grid { grid-template-columns: 1fr; } }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .field input, .field textarea, .field select {
+    background: var(--card2);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    color: var(--text);
+    padding: 10px 14px;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+    font-family: inherit;
+  }
+  .field input:focus, .field textarea:focus { border-color: var(--primary); }
+  .field textarea { resize: vertical; min-height: 80px; }
+
+  /* Slider */
+  .slider-row { display: flex; flex-direction: column; gap: 6px; }
+  .slider-row label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .slider-wrap { display: flex; align-items: center; gap: 12px; }
+  .slider-wrap input[type=range] {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--card2);
+    outline: none;
+    cursor: pointer;
+  }
+  .slider-wrap input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--primary);
+    cursor: pointer;
+    box-shadow: 0 0 6px rgba(108,99,255,0.6);
+  }
+  .slider-val {
+    min-width: 36px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--primary-light);
+  }
+
+  /* Emotion tags */
+  .tags-container { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .tag {
+    padding: 5px 12px;
+    border-radius: 50px;
+    border: 1.5px solid rgba(255,255,255,0.15);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .tag:hover { border-color: var(--primary); color: var(--primary-light); }
+  .tag.selected { background: var(--primary); border-color: var(--primary); color: white; }
+
+  /* Submit button */
+  .btn-primary {
+    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    border: none;
+    border-radius: 50px;
+    color: white;
+    padding: 12px 32px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    font-family: inherit;
+    margin-top: 20px;
+  }
+  .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    background: var(--success);
+    color: #0a2a24;
+    padding: 12px 24px;
+    border-radius: 50px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: all 0.3s;
+    z-index: 999;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ─── CALENDAR ─── */
+  .calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+  }
+  .cal-header {
+    text-align: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    padding: 4px;
+  }
+  .cal-day {
+    aspect-ratio: 1;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+    transition: all 0.2s;
+    position: relative;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  .cal-day.empty { opacity: 0; pointer-events: none; }
+  .cal-day.future { background: rgba(255,255,255,0.03); color: var(--text-muted); border-color: rgba(255,255,255,0.05); cursor: default; }
+  .cal-day.logged { cursor: pointer; }
+  .cal-day.logged:hover { transform: scale(1.08); border-color: var(--primary); }
+  .cal-day.today { border-color: var(--primary) !important; box-shadow: 0 0 12px rgba(108,99,255,0.4); }
+  .cal-day .dot { width: 5px; height: 5px; border-radius: 50%; background: white; margin-top: 3px; opacity: 0.7; }
+  .mood-label { font-size: 0.6rem; margin-top: 2px; }
+
+  /* ─── BRAIN ANALYSIS ─── */
+  .brain-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+
+  .brain-card {
+    border-radius: var(--radius);
+    padding: 20px;
+    border: 1.5px solid transparent;
+    transition: transform 0.2s;
+  }
+  .brain-card:hover { transform: translateY(-2px); }
+  .brain-card.critical { border-color: rgba(255,107,107,0.5); background: rgba(255,107,107,0.08); }
+  .brain-card.moderate { border-color: rgba(255,179,71,0.5); background: rgba(255,179,71,0.08); }
+  .brain-card.good { border-color: rgba(86,207,178,0.5); background: rgba(86,207,178,0.08); }
+
+  .brain-card .bc-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .brain-card .bc-icon { font-size: 28px; }
+  .brain-card .bc-name { font-size: 0.95rem; font-weight: 700; }
+  .brain-card .bc-status { font-size: 0.75rem; padding: 2px 10px; border-radius: 50px; font-weight: 600; }
+  .critical .bc-status { background: rgba(255,107,107,0.2); color: #FF6B6B; }
+  .moderate .bc-status { background: rgba(255,179,71,0.2); color: #FFB347; }
+  .good .bc-status { background: rgba(86,207,178,0.2); color: #56CFB2; }
+
+  .bc-desc { font-size: 0.82rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 12px; }
+
+  .score-bar-wrap { margin-bottom: 8px; }
+  .score-bar-label { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px; }
+  .score-bar-bg { height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden; }
+  .score-bar-fill { height: 100%; border-radius: 3px; transition: width 0.8s ease; }
+
+  .no-data-msg { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+  .no-data-msg .nd-icon { font-size: 48px; margin-bottom: 16px; }
+  .no-data-msg p { font-size: 0.9rem; }
+
+  /* ─── RECOMMENDATIONS ─── */
+  .rec-section { margin-bottom: 28px; }
+  .rec-section h3 { font-size: 1rem; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .rec-card {
+    background: var(--card2);
+    border-radius: 12px;
+    padding: 16px;
+    border-left: 3px solid var(--primary);
+    transition: transform 0.2s;
+  }
+  .rec-card:hover { transform: translateY(-2px); }
+  .rec-card .rc-top { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .rec-card .rc-icon { font-size: 22px; }
+  .rec-card .rc-title { font-size: 0.9rem; font-weight: 700; }
+  .rec-card .rc-time { font-size: 0.72rem; color: var(--secondary); font-weight: 600; }
+  .rec-card .rc-desc { font-size: 0.8rem; color: var(--text-muted); line-height: 1.5; }
+  .rec-card .rc-steps { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.06); }
+  .rec-card .rc-steps li { font-size: 0.78rem; color: var(--text-muted); margin-left: 16px; margin-bottom: 3px; line-height: 1.4; }
+
+  .chart-wrap { position: relative; height: 260px; margin-top: 10px; }
+
+  /* ─── MODAL ─── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal-box {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 28px;
+    max-width: 420px;
+    width: 90%;
+    border: 1px solid rgba(255,255,255,0.1);
+    transform: translateY(20px);
+    transition: transform 0.2s;
+  }
+  .modal-overlay.open .modal-box { transform: translateY(0); }
+  .modal-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 16px; color: var(--primary-light); }
+  .modal-close { float: right; background: none; border: none; color: var(--text-muted); font-size: 1.2rem; cursor: pointer; }
+  .modal-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.85rem; }
+  .modal-row:last-child { border-bottom: none; }
+  .modal-row .mr-label { color: var(--text-muted); }
+  .modal-row .mr-val { font-weight: 600; }
+
+  /* Util */
+  .mt-8 { margin-top: 8px; }
+  .mt-16 { margin-top: 16px; }
+  .text-muted { color: var(--text-muted); font-size: 0.82rem; }
+  .flex-between { display: flex; align-items: center; justify-content: space-between; }
+
+  .intro-banner {
+    background: linear-gradient(135deg, rgba(108,99,255,0.15), rgba(67,198,172,0.1));
+    border: 1px solid rgba(108,99,255,0.3);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 24px;
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+  }
+  .intro-banner .ib-icon { font-size: 36px; flex-shrink: 0; }
+  .intro-banner h2 { font-size: 1.1rem; font-weight: 700; margin-bottom: 6px; }
+  .intro-banner p { font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; }
+
+  .stat-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .stat-box { background: var(--card2); border-radius: 12px; padding: 14px 16px; text-align: center; }
+  .stat-box .sb-val { font-size: 1.6rem; font-weight: 800; color: var(--primary-light); }
+  .stat-box .sb-label { font-size: 0.72rem; color: var(--text-muted); margin-top: 4px; }
+
+  /* ─── REC CARD ACTIONS ─── */
+  .rc-actions { display:flex; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.06); flex-wrap:wrap; }
+  .btn-video { display:inline-flex; align-items:center; gap:5px; padding:5px 12px; background:rgba(255,40,40,0.1); border:1.5px solid rgba(255,80,80,0.25); border-radius:50px; color:#FF8A80; font-size:0.75rem; font-weight:600; text-decoration:none; transition:all 0.2s; cursor:pointer; }
+  .btn-video:hover { background:rgba(255,40,40,0.2); color:#FFB3AF; transform:translateY(-1px); }
+  .btn-sim { display:inline-flex; align-items:center; gap:5px; padding:5px 12px; background:rgba(67,198,172,0.1); border:1.5px solid rgba(67,198,172,0.25); border-radius:50px; color:#43C6AC; font-size:0.75rem; font-weight:600; cursor:pointer; font-family:inherit; transition:all 0.2s; }
+  .btn-sim:hover { background:rgba(67,198,172,0.2); transform:translateY(-1px); }
+
+  /* ─── SIMULATION OVERLAY ─── */
+  .sim-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.88); display:flex; align-items:center; justify-content:center; z-index:300; opacity:0; pointer-events:none; transition:opacity 0.25s; }
+  .sim-overlay.open { opacity:1; pointer-events:all; }
+  .sim-box { background:var(--card); border:1px solid rgba(255,255,255,0.1); border-radius:24px; padding:32px 28px; max-width:500px; width:94%; text-align:center; position:relative; max-height:90vh; overflow-y:auto; box-shadow:0 24px 80px rgba(0,0,0,0.5); }
+  .sim-title { font-size:1.05rem; font-weight:700; margin-bottom:4px; color:var(--primary-light); }
+  .sim-subtitle { font-size:0.78rem; color:var(--text-muted); margin-bottom:20px; line-height:1.5; }
+  .sim-close { position:absolute; top:14px; right:14px; background:rgba(255,255,255,0.07); border:none; color:var(--text-muted); width:30px; height:30px; border-radius:50%; font-size:0.9rem; cursor:pointer; }
+
+  /* BREATHING */
+  .breath-container { display:flex; flex-direction:column; align-items:center; gap:16px; }
+  .breath-ring { position:relative; width:190px; height:190px; display:flex; align-items:center; justify-content:center; }
+  .breath-circle { position:absolute; width:100px; height:100px; border-radius:50%; background:rgba(108,99,255,0.25); border:3px solid var(--primary); transition:all 1s ease-in-out; }
+  .breath-circle.expand { width:168px; height:168px; background:rgba(108,99,255,0.12); }
+  .breath-circle.hold   { width:168px; height:168px; background:rgba(255,179,71,0.15); border-color:var(--warning); }
+  .breath-circle.exhale { width:100px;  height:100px;  background:rgba(67,198,172,0.12); border-color:var(--secondary); }
+  .breath-center { position:relative; z-index:1; }
+  .breath-phase-text { font-size:1rem; font-weight:700; color:white; }
+  .breath-count-text { font-size:2.2rem; font-weight:800; color:var(--primary-light); line-height:1; margin-top:2px; }
+  .breath-phases-row { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; }
+  .breath-phase-chip { padding:3px 10px; border-radius:50px; font-size:0.7rem; font-weight:700; border:1px solid; }
+  .breath-cycle-count { font-size:0.78rem; color:var(--text-muted); }
+  .sim-controls { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:4px; }
+  .sim-btn-main { padding:10px 28px; border:none; border-radius:50px; background:var(--primary); color:white; font-size:0.9rem; font-weight:700; cursor:pointer; font-family:inherit; transition:opacity 0.2s; }
+  .sim-btn-main:hover { opacity:0.85; }
+  .sim-btn-sec { padding:10px 20px; border:1px solid rgba(255,255,255,0.15); border-radius:50px; background:transparent; color:var(--text-muted); font-size:0.85rem; font-weight:600; cursor:pointer; font-family:inherit; transition:all 0.2s; }
+  .sim-btn-sec:hover { border-color:var(--primary); color:var(--primary-light); }
+
+  /* TIMER */
+  .timer-options { display:flex; gap:8px; justify-content:center; margin-bottom:16px; flex-wrap:wrap; }
+  .timer-opt { padding:5px 14px; border:1.5px solid rgba(255,255,255,0.1); border-radius:50px; background:transparent; color:var(--text-muted); font-size:0.78rem; font-weight:600; cursor:pointer; font-family:inherit; transition:all 0.2s; }
+  .timer-opt.active { border-color:var(--primary); color:var(--primary-light); background:rgba(108,99,255,0.1); }
+  .timer-display { position:relative; width:200px; height:200px; margin:0 auto 20px; }
+  .timer-svg { position:absolute; inset:0; transform:rotate(-90deg); }
+  .timer-bg  { fill:none; stroke:rgba(255,255,255,0.06); stroke-width:10; }
+  .timer-arc { fill:none; stroke:var(--primary); stroke-width:10; stroke-linecap:round; transition:stroke-dashoffset 1s linear; }
+  .timer-text-wrap { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .timer-time { font-size:2.4rem; font-weight:800; color:var(--text); line-height:1; }
+  .timer-label-sm { font-size:0.72rem; color:var(--text-muted); margin-top:4px; }
+
+  /* BODY SCAN */
+  .scan-body { font-size:72px; margin-bottom:10px; }
+  .scan-step { font-size:1rem; font-weight:700; margin-bottom:6px; color:var(--secondary); }
+  .scan-instruction { font-size:0.83rem; color:var(--text-muted); line-height:1.65; margin-bottom:14px; max-width:360px; margin-left:auto; margin-right:auto; }
+  .scan-step-count { font-size:0.72rem; color:var(--text-muted); margin-bottom:10px; }
+  .scan-progress-bar { height:4px; background:rgba(255,255,255,0.05); border-radius:2px; width:100%; margin-bottom:16px; overflow:hidden; }
+  .scan-progress-fill { height:100%; background:var(--secondary); border-radius:2px; transition:width 0.6s ease; }
+
+  /* RHYTHM TAP */
+  .rhythm-header { display:flex; flex-direction:column; align-items:center; margin-bottom:10px; }
+  .rhythm-score { font-size:2rem; font-weight:800; color:var(--secondary); line-height:1; }
+  .rhythm-combo { font-size:0.82rem; color:var(--primary-light); height:22px; }
+  .rhythm-game { position:relative; width:270px; height:270px; margin:0 auto 14px; background:rgba(255,255,255,0.02); border-radius:50%; border:2px solid rgba(255,255,255,0.06); }
+  .rhythm-target { position:absolute; width:54px; height:54px; border-radius:50%; cursor:pointer; transform:translate(-50%,-50%); transition:all 0.12s; display:flex; align-items:center; justify-content:center; font-size:1.4rem; border:3px solid transparent; }
+  .rhythm-target.active { border-color:white; box-shadow:0 0 18px rgba(108,99,255,0.8); transform:translate(-50%,-50%) scale(1.18); }
+  .rhythm-target.hit  { background:rgba(86,207,178,0.5) !important; border-color:#56CFB2 !important; }
+  .rhythm-target.miss { background:rgba(255,107,107,0.4) !important; border-color:#FF6B6B !important; }
+
+  /* NOVELTY SPINNER */
+  .spinner-wheel { width:170px; height:170px; border-radius:50%; border:4px solid var(--primary); margin:0 auto 16px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:transform 1.6s cubic-bezier(0.17,0.67,0.12,0.99); background:conic-gradient(#6C63FF 0 60deg,#43C6AC 60deg 120deg,#FFB347 120deg 180deg,#FF6B6B 180deg 240deg,#F8BBD9 240deg 300deg,#9D97FF 300deg 360deg); position:relative; overflow:hidden; }
+  .spinner-inner { background:var(--card); width:116px; height:116px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:2rem; position:relative; z-index:1; }
+  .spinner-result { font-size:0.9rem; font-weight:600; color:var(--text); min-height:44px; margin-bottom:14px; line-height:1.5; padding:0 12px; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════ HEADER ══════════════════ -->
+<header class="header">
+  <div class="header-brand">
+    <span class="logo">🧠</span>
+    <div>
+      <h1>Neural Pattern Tracker</h1>
+      <p>30-Day Brain & Behavior Journey</p>
+    </div>
+  </div>
+  <div class="day-counter" id="dayCounter">Day 1 of 30</div>
+</header>
+
+<!-- ══════════════════ NAV ══════════════════ -->
+<nav class="nav">
+  <button class="active" onclick="showSection('log')">📝 Daily Log</button>
+  <button onclick="showSection('history')">📅 30-Day View</button>
+  <button onclick="showSection('brain')">🧠 Brain Analysis</button>
+  <button onclick="showSection('recs')">💡 Action Plan</button>
+</nav>
+
+<!-- ══════════════════ MAIN ══════════════════ -->
+<main class="main">
+
+  <!-- ── SECTION: DAILY LOG ── -->
+  <section id="section-log" class="section active">
+    <div class="intro-banner">
+      <span class="ib-icon">✍️</span>
+      <div>
+        <h2>Log Today's Pattern</h2>
+        <p>Track how you feel, think, and behave. After 5+ days, the app will identify which brain regions may need support and suggest targeted activities to help you thrive.</p>
+      </div>
+    </div>
+
+    <form id="logForm">
+      <div class="card">
+        <div class="card-title">📅 Date & Vitals</div>
+        <div class="form-grid">
+          <div class="field">
+            <label>Date</label>
+            <input type="date" id="logDate" required>
+          </div>
+          <div class="field">
+            <label>Sleep (hours)</label>
+            <input type="number" id="logSleep" min="0" max="24" step="0.5" placeholder="e.g. 7.5" required>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🌡️ Inner State — Rate from 1 (low) to 10 (high)</div>
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <div class="slider-row">
+            <label>Mood</label>
+            <div class="slider-wrap">
+              <input type="range" id="slMood" min="1" max="10" value="5" oninput="updateSlider(this, 'valMood')">
+              <span class="slider-val" id="valMood">5</span>
+            </div>
+          </div>
+          <div class="slider-row">
+            <label>Energy Level</label>
+            <div class="slider-wrap">
+              <input type="range" id="slEnergy" min="1" max="10" value="5" oninput="updateSlider(this, 'valEnergy')">
+              <span class="slider-val" id="valEnergy">5</span>
+            </div>
+          </div>
+          <div class="slider-row">
+            <label>Focus / Concentration</label>
+            <div class="slider-wrap">
+              <input type="range" id="slFocus" min="1" max="10" value="5" oninput="updateSlider(this, 'valFocus')">
+              <span class="slider-val" id="valFocus">5</span>
+            </div>
+          </div>
+          <div class="slider-row">
+            <label>Stress Level</label>
+            <div class="slider-wrap">
+              <input type="range" id="slStress" min="1" max="10" value="5" oninput="updateSlider(this, 'valStress')">
+              <span class="slider-val" id="valStress">5</span>
+            </div>
+          </div>
+          <div class="slider-row">
+            <label>Anxiety Level</label>
+            <div class="slider-wrap">
+              <input type="range" id="slAnxiety" min="1" max="10" value="5" oninput="updateSlider(this, 'valAnxiety')">
+              <span class="slider-val" id="valAnxiety">5</span>
+            </div>
+          </div>
+          <div class="slider-row">
+            <label>Motivation</label>
+            <div class="slider-wrap">
+              <input type="range" id="slMotivation" min="1" max="10" value="5" oninput="updateSlider(this, 'valMotivation')">
+              <span class="slider-val" id="valMotivation">5</span>
+            </div>
+          </div>
+          <div class="slider-row">
+            <label>Self-Awareness / Clarity</label>
+            <div class="slider-wrap">
+              <input type="range" id="slClarity" min="1" max="10" value="5" oninput="updateSlider(this, 'valClarity')">
+              <span class="slider-val" id="valClarity">5</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">💭 Emotions Felt Today <span class="text-muted">(select all that apply)</span></div>
+        <div class="tags-container" id="emotionTags">
+          <button type="button" class="tag" onclick="toggleTag(this)">😊 Happy</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">😢 Sad</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">😰 Anxious</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">😠 Irritable</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">😔 Hopeless</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">😌 Calm</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">🤩 Excited</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">😐 Numb</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">😤 Frustrated</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">🥰 Grateful</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">😓 Overwhelmed</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">🫂 Lonely</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">💪 Confident</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">😕 Confused</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">😴 Apathetic</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">🤤 Craving / addictive urge</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">🌡️ Hormonal / physical discomfort</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">🫥 Disconnected / detached</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">😮 Easily startled</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">😶 Emotionally flat</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔄 Thought Patterns <span class="text-muted">(which showed up today?)</span></div>
+        <div class="tags-container" id="thoughtTags">
+          <button type="button" class="tag" onclick="toggleTag(this)">Racing thoughts</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">Negative self-talk</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">Catastrophizing</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">Mind fog</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">Rumination</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">Black & white thinking</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">Future worry</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">Clear thinking</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">Creative flow</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">Forgetfulness</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">Indecisiveness</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">Impulsive urges</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">Sensory overload</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">Emotional outburst</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">Poor judgment</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">Dissociation / zoning out</button>
+          <button type="button" class="tag" onclick="toggleTag(this)">Compulsive behavior</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🚶 Behaviors & Notes</div>
+        <div class="form-grid">
+          <div class="field" style="grid-column: 1/-1;">
+            <label>What did you do today? (behaviors, habits, routines)</label>
+            <textarea id="logBehaviors" placeholder="e.g. Avoided phone calls, skipped gym, ate late, had a good workout, journaled..."></textarea>
+          </div>
+          <div class="field" style="grid-column: 1/-1;">
+            <label>Anything else on your mind?</label>
+            <textarea id="logNotes" placeholder="Free thoughts, observations, significant events..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-primary">💾 Save Today's Log</button>
+    </form>
+  </section>
+
+  <!-- ── SECTION: HISTORY ── -->
+  <section id="section-history" class="section">
+    <div class="card">
+      <div class="flex-between" style="margin-bottom:16px;">
+        <div class="card-title" style="margin-bottom:0;">📅 Your 30-Day Journey</div>
+      </div>
+
+      <div id="statsRow" class="stat-row"></div>
+
+      <div style="display:grid; grid-template-columns: repeat(7,1fr); gap:4px; margin-bottom:8px;">
+        <div class="cal-header">Sun</div><div class="cal-header">Mon</div>
+        <div class="cal-header">Tue</div><div class="cal-header">Wed</div>
+        <div class="cal-header">Thu</div><div class="cal-header">Fri</div>
+        <div class="cal-header">Sat</div>
+      </div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+    </div>
+
+    <div class="card" id="chartCard" style="display:none;">
+      <div class="card-title">📈 Trend Lines</div>
+      <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+    </div>
+  </section>
+
+  <!-- ── SECTION: BRAIN ANALYSIS ── -->
+  <section id="section-brain" class="section">
+    <div class="card" style="margin-bottom:24px;">
+      <div class="card-title">🧠 Brain Structure Performance</div>
+      <p class="text-muted" style="line-height:1.6; font-size:0.85rem;">Based on your logged patterns, the app estimates which of your <strong>11 brain regions</strong> may be underperforming. These are <strong>informational insights</strong> — not diagnoses. Log more days for greater accuracy. Click the Action Plan tab for targeted activities.</p>
+    </div>
+    <div id="brainContent"></div>
+  </section>
+
+  <!-- ── SECTION: RECOMMENDATIONS ── -->
+  <section id="section-recs" class="section">
+    <div id="recsContent"></div>
+  </section>
+
+</main>
+
+<!-- Modal for day detail -->
+<div class="modal-overlay" id="dayModal" onclick="closeModal(event)">
+  <div class="modal-box">
+    <button class="modal-close" onclick="document.getElementById('dayModal').classList.remove('open')">✕</button>
+    <div class="modal-title" id="modalTitle">Day Detail</div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast">✅ Log saved!</div>
+
+<!-- ══════════════════ SIMULATION MODAL ══════════════════ -->
+<div class="sim-overlay" id="simOverlay" onclick="closeSimOverlay(event)">
+  <div class="sim-box" id="simBox">
+    <button class="sim-close" onclick="closeSim()">✕</button>
+    <div class="sim-title" id="simTitle"></div>
+    <div class="sim-subtitle" id="simSubtitle"></div>
+    <div id="simContent"></div>
+  </div>
+</div>
+
+<!-- ══════════════════ SCRIPT ══════════════════ -->
+<script>
+// ─────────────────────────────────────────
+// DATA STORE  (localStorage for persistence)
+// ─────────────────────────────────────────
+const STORAGE_KEY = 'npt_logs_v1';
+let logs = {};
+
+function saveLogs() { localStorage.setItem(STORAGE_KEY, JSON.stringify(logs)); }
+function loadLogs() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) try { logs = JSON.parse(raw); } catch(e) { logs = {}; }
+}
+loadLogs();
+
+// ─────────────────────────────────────────
+// NAV
+// ─────────────────────────────────────────
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('section-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+
+  if (id === 'history') renderCalendar();
+  if (id === 'brain')   renderBrain();
+  if (id === 'recs')    renderRecs();
+}
+
+// ─────────────────────────────────────────
+// FORM HELPERS
+// ─────────────────────────────────────────
+function updateSlider(el, valId) {
+  document.getElementById(valId).textContent = el.value;
+}
+function toggleTag(el) { el.classList.toggle('selected'); }
+function getSelectedTags(containerId) {
+  return [...document.querySelectorAll('#' + containerId + ' .tag.selected')].map(t => t.textContent.trim());
+}
+function resetForm() {
+  document.getElementById('logDate').value = todayStr();
+  ['slMood','slEnergy','slFocus','slStress','slAnxiety','slMotivation','slClarity'].forEach(id => {
+    const el = document.getElementById(id); el.value = 5;
+    updateSlider(el, id.replace('sl','val'));
+  });
+  document.querySelectorAll('.tag.selected').forEach(t => t.classList.remove('selected'));
+  document.getElementById('logBehaviors').value = '';
+  document.getElementById('logNotes').value = '';
+}
+
+function todayStr() {
+  return new Date().toISOString().slice(0,10);
+}
+
+// Init date field
+document.getElementById('logDate').value = todayStr();
+
+// ─────────────────────────────────────────
+// SAVE LOG
+// ─────────────────────────────────────────
+document.getElementById('logForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+  const date = document.getElementById('logDate').value;
+  if (!date) return;
+
+  logs[date] = {
+    date,
+    sleep: parseFloat(document.getElementById('logSleep').value) || 7,
+    mood:       +document.getElementById('slMood').value,
+    energy:     +document.getElementById('slEnergy').value,
+    focus:      +document.getElementById('slFocus').value,
+    stress:     +document.getElementById('slStress').value,
+    anxiety:    +document.getElementById('slAnxiety').value,
+    motivation: +document.getElementById('slMotivation').value,
+    clarity:    +document.getElementById('slClarity').value,
+    emotions:   getSelectedTags('emotionTags'),
+    thoughts:   getSelectedTags('thoughtTags'),
+    behaviors:  document.getElementById('logBehaviors').value,
+    notes:      document.getElementById('logNotes').value,
+  };
+  saveLogs();
+  showToast('✅ Log saved for ' + date);
+  updateDayCounter();
+  resetForm();
+});
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ─────────────────────────────────────────
+// DAY COUNTER
+// ─────────────────────────────────────────
+function updateDayCounter() {
+  const count = Object.keys(logs).length;
+  document.getElementById('dayCounter').textContent = `Day ${Math.min(count,30)} of 30`;
+}
+updateDayCounter();
+
+// ─────────────────────────────────────────
+// MOOD → COLOR
+// ─────────────────────────────────────────
+function moodColor(m) {
+  if (m >= 8) return '#56CFB2';
+  if (m >= 6) return '#A8E063';
+  if (m >= 4) return '#FFD166';
+  if (m >= 2) return '#F4845F';
+  return '#FF6B6B';
+}
+
+// ─────────────────────────────────────────
+// CALENDAR
+// ─────────────────────────────────────────
+let trendChart = null;
+
+function renderCalendar() {
+  const grid = document.getElementById('calendarGrid');
+  grid.innerHTML = '';
+
+  const today = new Date();
+  const start = new Date(today); start.setDate(start.getDate() - 29); // 30-day window
+
+  // Build stats
+  const allLogs = Object.values(logs);
+  const statsRow = document.getElementById('statsRow');
+  if (allLogs.length === 0) {
+    statsRow.innerHTML = '<p class="text-muted">No logs yet. Start logging to see stats!</p>';
+  } else {
+    const avg = (key) => (allLogs.reduce((s,l)=>s+(l[key]||0),0)/allLogs.length).toFixed(1);
+    statsRow.innerHTML = `
+      <div class="stat-box"><div class="sb-val">${allLogs.length}</div><div class="sb-label">Days Logged</div></div>
+      <div class="stat-box"><div class="sb-val">${avg('mood')}</div><div class="sb-label">Avg Mood</div></div>
+      <div class="stat-box"><div class="sb-val">${avg('energy')}</div><div class="sb-label">Avg Energy</div></div>
+      <div class="stat-box"><div class="sb-val">${avg('sleep')}</div><div class="sb-label">Avg Sleep (hrs)</div></div>
+      <div class="stat-box"><div class="sb-val">${avg('focus')}</div><div class="sb-label">Avg Focus</div></div>
+      <div class="stat-box"><div class="sb-val">${avg('motivation')}</div><div class="sb-label">Avg Motivation</div></div>
+    `;
+  }
+
+  // Fill offset for first day of week
+  const offset = start.getDay();
+  for (let i = 0; i < offset; i++) {
+    const empty = document.createElement('div');
+    empty.className = 'cal-day empty';
+    grid.appendChild(empty);
+  }
+
+  for (let d = 0; d < 30; d++) {
+    const date = new Date(start); date.setDate(start.getDate() + d);
+    const dateStr = date.toISOString().slice(0,10);
+    const isToday = dateStr === todayStr();
+    const isFuture = date > today;
+    const log = logs[dateStr];
+
+    const cell = document.createElement('div');
+    cell.className = 'cal-day';
+
+    if (isFuture) {
+      cell.classList.add('future');
+      cell.innerHTML = `<span>${date.getDate()}</span>`;
+    } else if (log) {
+      cell.classList.add('logged');
+      cell.style.background = moodColor(log.mood) + '33';
+      cell.style.borderColor = moodColor(log.mood) + '88';
+      cell.innerHTML = `<span>${date.getDate()}</span><div class="dot" style="background:${moodColor(log.mood)}"></div>`;
+      cell.onclick = () => openDayModal(log);
+    } else {
+      cell.style.background = 'rgba(255,255,255,0.03)';
+      cell.style.borderColor = 'rgba(255,255,255,0.06)';
+      cell.innerHTML = `<span style="color:var(--text-muted)">${date.getDate()}</span>`;
+    }
+
+    if (isToday) cell.classList.add('today');
+    grid.appendChild(cell);
+  }
+
+  // Trend chart
+  const chartCard = document.getElementById('chartCard');
+  const loggedDays = [];
+  for (let d = 0; d < 30; d++) {
+    const date = new Date(start); date.setDate(start.getDate() + d);
+    const dateStr = date.toISOString().slice(0,10);
+    if (logs[dateStr]) loggedDays.push({ dateStr, log: logs[dateStr] });
+  }
+
+  if (loggedDays.length > 1) {
+    chartCard.style.display = 'block';
+    const labels = loggedDays.map(l => l.dateStr.slice(5));
+    const ctx = document.getElementById('trendChart').getContext('2d');
+    if (trendChart) trendChart.destroy();
+    trendChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          { label:'Mood', data: loggedDays.map(l=>l.log.mood), borderColor:'#6C63FF', tension:0.4, pointRadius:4, fill:false },
+          { label:'Energy', data: loggedDays.map(l=>l.log.energy), borderColor:'#43C6AC', tension:0.4, pointRadius:4, fill:false },
+          { label:'Focus', data: loggedDays.map(l=>l.log.focus), borderColor:'#FFB347', tension:0.4, pointRadius:4, fill:false },
+          { label:'Motivation', data: loggedDays.map(l=>l.log.motivation), borderColor:'#FF6B6B', tension:0.4, pointRadius:4, fill:false },
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        scales: {
+          y: { min:1, max:10, ticks:{ color:'#9090B0' }, grid:{ color:'rgba(255,255,255,0.05)' } },
+          x: { ticks:{ color:'#9090B0' }, grid:{ color:'rgba(255,255,255,0.05)' } }
+        },
+        plugins: { legend: { labels: { color:'#E8E8F0', boxWidth:12 } } }
+      }
+    });
+  } else {
+    chartCard.style.display = 'none';
+  }
+}
+
+function openDayModal(log) {
+  document.getElementById('modalTitle').textContent = '📅 ' + log.date;
+  document.getElementById('modalBody').innerHTML = `
+    <div class="modal-row"><span class="mr-label">Mood</span><span class="mr-val">${log.mood}/10</span></div>
+    <div class="modal-row"><span class="mr-label">Energy</span><span class="mr-val">${log.energy}/10</span></div>
+    <div class="modal-row"><span class="mr-label">Focus</span><span class="mr-val">${log.focus}/10</span></div>
+    <div class="modal-row"><span class="mr-label">Stress</span><span class="mr-val">${log.stress}/10</span></div>
+    <div class="modal-row"><span class="mr-label">Anxiety</span><span class="mr-val">${log.anxiety}/10</span></div>
+    <div class="modal-row"><span class="mr-label">Motivation</span><span class="mr-val">${log.motivation}/10</span></div>
+    <div class="modal-row"><span class="mr-label">Clarity</span><span class="mr-val">${log.clarity}/10</span></div>
+    <div class="modal-row"><span class="mr-label">Sleep</span><span class="mr-val">${log.sleep} hrs</span></div>
+    ${log.emotions.length ? `<div class="modal-row"><span class="mr-label">Emotions</span><span class="mr-val" style="font-size:0.78rem;text-align:right">${log.emotions.join(', ')}</span></div>` : ''}
+    ${log.thoughts.length ? `<div class="modal-row"><span class="mr-label">Thoughts</span><span class="mr-val" style="font-size:0.78rem;text-align:right">${log.thoughts.join(', ')}</span></div>` : ''}
+    ${log.behaviors ? `<div class="modal-row" style="flex-direction:column;gap:4px;"><span class="mr-label">Behaviors</span><span style="font-size:0.8rem;color:var(--text)">${log.behaviors}</span></div>` : ''}
+    ${log.notes ? `<div class="modal-row" style="flex-direction:column;gap:4px;"><span class="mr-label">Notes</span><span style="font-size:0.8rem;color:var(--text)">${log.notes}</span></div>` : ''}
+  `;
+  document.getElementById('dayModal').classList.add('open');
+}
+function closeModal(e) {
+  if (e.target === e.currentTarget) document.getElementById('dayModal').classList.remove('open');
+}
+
+// ─────────────────────────────────────────
+// BRAIN ANALYSIS ENGINE
+// ─────────────────────────────────────────
+const BRAIN_STRUCTURES = [
+  {
+    id: 'pfc',
+    name: 'Prefrontal Cortex',
+    icon: '🎯',
+    role: 'Executive function, decision-making, impulse control, planning, and rational thinking.',
+    score: (avg) => {
+      // Underperforms with low focus, low clarity, high stress, impulsive thoughts
+      let s = (avg.focus + avg.clarity + (10 - avg.stress)) / 3;
+      return Math.round(s * 10);
+    },
+    tagPenalty: ['Indecisiveness','Impulsive urges','Mind fog','Black & white thinking'],
+  },
+  {
+    id: 'amygdala',
+    name: 'Amygdala',
+    icon: '⚡',
+    role: 'Emotional regulation, fear response, stress management, and threat detection.',
+    score: (avg) => {
+      // Higher anxiety & stress = overactive amygdala (lower "performance" score)
+      let s = ((10 - avg.anxiety) + (10 - avg.stress) + avg.mood) / 3;
+      return Math.round(s * 10);
+    },
+    tagPenalty: ['😰 Anxious','😠 Irritable','😤 Frustrated','Catastrophizing','Future worry'],
+    note: '⚠️ High score = calm regulation. Low score = overactivation.',
+  },
+  {
+    id: 'hippocampus',
+    name: 'Hippocampus',
+    icon: '🗂️',
+    role: 'Memory formation, learning, spatial navigation, and stress regulation.',
+    score: (avg) => {
+      let sleepScore = Math.min(avg.sleep / 8, 1) * 10;
+      let s = (sleepScore + avg.focus + (10 - avg.stress)) / 3;
+      return Math.round(s * 10);
+    },
+    tagPenalty: ['Forgetfulness','Rumination','Mind fog'],
+  },
+  {
+    id: 'acc',
+    name: 'Anterior Cingulate Cortex',
+    icon: '🔍',
+    role: 'Attention control, error monitoring, emotional regulation, and conflict resolution.',
+    score: (avg) => {
+      let s = (avg.focus + avg.clarity + avg.mood) / 3;
+      return Math.round(s * 10);
+    },
+    tagPenalty: ['Racing thoughts','Rumination','Mind fog','Indecisiveness'],
+  },
+  {
+    id: 'basalganglia',
+    name: 'Basal Ganglia',
+    icon: '⚙️',
+    role: 'Habit formation, reward processing, motivation, and motor control.',
+    score: (avg) => {
+      let s = (avg.motivation + avg.energy + avg.mood) / 3;
+      return Math.round(s * 10);
+    },
+    tagPenalty: ['😴 Apathetic','😐 Numb','Indecisiveness'],
+  },
+  {
+    id: 'insula',
+    name: 'Insula',
+    icon: '🫀',
+    role: 'Interoception (body awareness), empathy, self-awareness, and emotional processing.',
+    score: (avg) => {
+      let s = (avg.clarity + avg.mood + (10 - avg.anxiety)) / 3;
+      return Math.round(s * 10);
+    },
+    tagPenalty: ['😐 Numb','😴 Apathetic','😕 Confused','🫥 Disconnected / detached','😶 Emotionally flat'],
+  },
+  {
+    id: 'hypothalamus',
+    name: 'Hypothalamus',
+    icon: '🌡️',
+    role: 'Controls stress hormones (cortisol), sleep-wake cycles, appetite, body temperature, and the fight-or-flight response.',
+    score: (avg) => {
+      // Good sleep + low stress + stable energy = well-regulated hypothalamus
+      const sleepScore = Math.min(avg.sleep / 8, 1) * 10;
+      let s = (sleepScore + (10 - avg.stress) + avg.energy) / 3;
+      return Math.round(s * 10);
+    },
+    tagPenalty: ['🌡️ Hormonal / physical discomfort','😮 Easily startled','😰 Anxious','Future worry'],
+    note: '🌡️ Regulates your whole body\'s stress-response system — chronic stress dysregulates it first.',
+  },
+  {
+    id: 'nucleus_accumbens',
+    name: 'Nucleus Accumbens',
+    icon: '✨',
+    role: 'The brain\'s primary reward and pleasure center. Drives craving, anticipation of reward, and is the core of the dopamine motivation circuit.',
+    score: (avg) => {
+      // Low mood + low motivation + craving behaviors = dysregulated reward center
+      let s = (avg.motivation + avg.mood + avg.energy) / 3;
+      return Math.round(s * 10);
+    },
+    tagPenalty: ['🤤 Craving / addictive urge','😴 Apathetic','😐 Numb','😔 Hopeless','Compulsive behavior'],
+    note: '✨ Low score may reflect reward deficiency (anhedonia) or over-reliance on instant gratification.',
+  },
+  {
+    id: 'ofc',
+    name: 'Orbitofrontal Cortex',
+    icon: '⚖️',
+    role: 'Emotional decision-making, impulse control, reward/punishment evaluation, and social judgment. Links emotions to rational choices.',
+    score: (avg) => {
+      // Needs good clarity, low impulsivity signals, reasonable mood
+      let s = (avg.clarity + avg.focus + (10 - avg.stress)) / 3;
+      return Math.round(s * 10);
+    },
+    tagPenalty: ['Impulsive urges','Poor judgment','Compulsive behavior','Black & white thinking','😠 Irritable'],
+  },
+  {
+    id: 'thalamus',
+    name: 'Thalamus',
+    icon: '📡',
+    role: 'The brain\'s central relay station — filters and routes sensory information, regulates consciousness, sleep transitions, and attention gating.',
+    score: (avg) => {
+      // Poor sleep and sensory overwhelm signal thalamic dysregulation
+      const sleepScore = Math.min(avg.sleep / 8, 1) * 10;
+      let s = (sleepScore + avg.focus + avg.clarity) / 3;
+      return Math.round(s * 10);
+    },
+    tagPenalty: ['Sensory overload','Dissociation / zoning out','Mind fog','Forgetfulness','😮 Easily startled'],
+  },
+  {
+    id: 'cerebellum',
+    name: 'Cerebellum',
+    icon: '🌀',
+    role: 'Beyond motor control — regulates emotional timing, cognitive flexibility, social processing, and helps filter irrelevant thoughts and impulses.',
+    score: (avg) => {
+      // Emotional outbursts, rigidity, and social disconnection signal cerebellar underperformance
+      let s = (avg.mood + avg.clarity + (10 - avg.anxiety)) / 3;
+      return Math.round(s * 10);
+    },
+    tagPenalty: ['Emotional outburst','Rumination','Racing thoughts','🫥 Disconnected / detached','😠 Irritable'],
+    note: '🌀 Often overlooked — research shows it plays a major role in emotion regulation and social behavior.',
+  },
+];
+
+function computeAvg() {
+  const all = Object.values(logs);
+  if (all.length === 0) return null;
+  const keys = ['mood','energy','focus','stress','anxiety','motivation','clarity','sleep'];
+  const avg = {};
+  keys.forEach(k => avg[k] = all.reduce((s,l)=>s+(l[k]||0),0)/all.length);
+  return avg;
+}
+
+function getTagFrequency() {
+  const freq = {};
+  Object.values(logs).forEach(l => {
+    [...(l.emotions||[]), ...(l.thoughts||[])].forEach(t => {
+      freq[t] = (freq[t]||0)+1;
+    });
+  });
+  return freq;
+}
+
+function statusFromScore(score) {
+  if (score >= 70) return { label: 'Functioning Well', cls: 'good' };
+  if (score >= 45) return { label: 'Needs Support', cls: 'moderate' };
+  return { label: 'Underperforming', cls: 'critical' };
+}
+
+function renderBrain() {
+  const content = document.getElementById('brainContent');
+  const avg = computeAvg();
+
+  if (!avg) {
+    content.innerHTML = `
+      <div class="no-data-msg">
+        <div class="nd-icon">🧠</div>
+        <p>Log at least <strong>3 days</strong> to see your brain analysis.<br>The more you log, the more accurate the insights.</p>
+      </div>`;
+    return;
+  }
+
+  const tagFreq = getTagFrequency();
+  const totalDays = Object.values(logs).length;
+  const html = BRAIN_STRUCTURES.map(bs => {
+    let rawScore = bs.score(avg);
+    // Apply tag penalties
+    (bs.tagPenalty || []).forEach(tag => {
+      const freq = tagFreq[tag] || 0;
+      const pct = freq / totalDays;
+      rawScore = Math.max(0, rawScore - pct * 15);
+    });
+    const score = Math.max(0, Math.min(100, Math.round(rawScore)));
+    const status = statusFromScore(score);
+    const barColor = status.cls === 'good' ? '#56CFB2' : status.cls === 'moderate' ? '#FFB347' : '#FF6B6B';
+
+    return `
+    <div class="brain-card ${status.cls}">
+      <div class="bc-header">
+        <span class="bc-icon">${bs.icon}</span>
+        <div>
+          <div class="bc-name">${bs.name}</div>
+          <span class="bc-status">${status.label}</span>
+        </div>
+      </div>
+      <p class="bc-desc">${bs.role}</p>
+      ${bs.note ? `<p class="bc-desc" style="color:var(--warning);font-size:0.76rem">${bs.note}</p>` : ''}
+      <div class="score-bar-wrap">
+        <div class="score-bar-label"><span>Performance Score</span><span>${score}%</span></div>
+        <div class="score-bar-bg"><div class="score-bar-fill" style="width:${score}%;background:${barColor}"></div></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  content.innerHTML = `<div class="brain-grid">${html}</div>`;
+}
+
+// ─────────────────────────────────────────
+// RECOMMENDATIONS ENGINE
+// ─────────────────────────────────────────
+const RECS_DB = {
+  pfc: {
+    label: '🎯 Prefrontal Cortex Boosters',
+    color: '#6C63FF',
+    recs: [
+      {
+        icon:'🧘', title:'Mindful Decision Practice', time:'10 min / day',
+        desc:'Train your PFC by making small, intentional decisions consciously every day.',
+        steps:['Pick 3 decisions daily to make deliberately (no auto-pilot)','Pause, write pros/cons briefly, then decide','Review how it felt vs. impulsive choices']
+      },
+      {
+        icon:'🎮', title:'Dual N-Back Training', time:'15 min / day',
+        desc:'Evidence-backed cognitive training shown to improve working memory and executive function.',
+        steps:['Use free app: Brain Workshop or Cambridge Brain Sciences','Do 15 min every morning before checking phone','Track your N level progress weekly']
+      },
+      {
+        icon:'📝', title:'Pre-Commitment Planning', time:'5 min / evening',
+        desc:'Write tomorrow\'s top 3 tasks before bed. This activates PFC planning circuits overnight.',
+        steps:['Write 3 specific actions for tomorrow (not goals — actions)','Lay out anything you need the night before','Review and tick off during the day']
+      },
+      {
+        icon:'🍃', title:'Cold Water Activation', time:'2 min / morning',
+        desc:'Cold water face splash or a 30-second cold finish to shower activates the PFC and reduces amygdala reactivity.',
+        steps:['End your shower with 30 sec cold water','Or splash cold water on face & wrists','Notice the mental clarity that follows']
+      },
+    ]
+  },
+  amygdala: {
+    label: '⚡ Amygdala Calming',
+    color: '#FF6B6B',
+    recs: [
+      {
+        icon:'🫁', title:'4-7-8 Breathing', time:'5 min, 2× daily',
+        desc:'Activates the parasympathetic nervous system and directly quiets the amygdala\'s threat response.',
+        steps:['Inhale through nose for 4 counts','Hold breath for 7 counts','Exhale through mouth for 8 counts','Repeat 4 cycles — do when stressed or before sleep']
+      },
+      {
+        icon:'🚶', title:'Nature Walk (No Phone)', time:'20 min / day',
+        desc:'Green spaces reduce amygdala activation measurably — better than urban walks.',
+        steps:['Leave phone at home or on silent','Walk in a park, garden, or tree-lined street','Notice 5 things you see, hear, feel (sensory grounding)']
+      },
+      {
+        icon:'🎵', title:'Bilateral Stimulation Music', time:'15 min / day',
+        desc:'Music that alternates left-right audio (used in EMDR therapy) calms emotional dysregulation.',
+        steps:['Search "bilateral stimulation music" on YouTube or Spotify','Use headphones for the full L-R effect','Listen during journaling or quiet time']
+      },
+      {
+        icon:'🖊️', title:'Fear-to-Fact Journaling', time:'10 min / day',
+        desc:'Labeling emotions in writing reduces amygdala activity (affect labeling research by Lieberman et al.).',
+        steps:['Write what you\'re anxious or stressed about freely','Then write: "The facts are..."','List only observable, proven facts — separate from fears']
+      },
+    ]
+  },
+  hippocampus: {
+    label: '🗂️ Hippocampus & Memory',
+    color: '#43C6AC',
+    recs: [
+      {
+        icon:'😴', title:'Sleep Optimization Protocol', time:'8 hrs target',
+        desc:'The hippocampus consolidates memory during sleep. Poor sleep directly shrinks hippocampal volume over time.',
+        steps:['Set a fixed sleep/wake time (even weekends)','No screens 45 min before bed — use blue light filter','Keep room cool (65-68°F / 18-20°C)','Try magnesium glycinate supplement (consult doctor)']
+      },
+      {
+        icon:'🏃', title:'Aerobic Exercise', time:'30 min, 4× weekly',
+        desc:'Proven to grow new hippocampal neurons (neurogenesis) — the most powerful intervention available.',
+        steps:['Aim for 150 min moderate cardio per week','Running, cycling, swimming, or dancing all work','Keep heart rate at 60-70% max for neurogenesis zone','Even a brisk 30-min walk counts']
+      },
+      {
+        icon:'🔁', title:'Spaced Repetition Learning', time:'10 min / day',
+        desc:'Learning new things using spaced repetition directly builds hippocampal connections.',
+        steps:['Use Anki (free) to create flashcard decks','Learn something new: language, history, science','Review daily — spaced repetition schedules it for you']
+      },
+      {
+        icon:'🫒', title:'Anti-Inflammatory Diet', time:'Daily habit',
+        desc:'Omega-3s and antioxidants directly support hippocampal health and reduce cortisol-driven atrophy.',
+        steps:['Add salmon, sardines, or walnuts 4× per week','Include blueberries, leafy greens daily','Reduce ultra-processed food, sugar, and alcohol']
+      },
+    ]
+  },
+  acc: {
+    label: '🔍 Anterior Cingulate Cortex',
+    color: '#FFB347',
+    recs: [
+      {
+        icon:'🧘', title:'Focused Attention Meditation', time:'15 min / day',
+        desc:'Concentration meditation directly thickens the ACC — measurable on MRI after 8 weeks.',
+        steps:['Sit quietly, focus only on your breath','When your mind wanders, notice it and return — this IS the exercise','Start with 5 min and build to 20 min over 4 weeks','Use Insight Timer or Headspace for guidance']
+      },
+      {
+        icon:'🎯', title:'Single-Tasking Blocks', time:'90 min blocks',
+        desc:'The ACC is damaged by constant task-switching. Deep single-task sessions rebuild it.',
+        steps:['Set timer for 90 min — do ONE task only','Phone on airplane mode, notifications off','After 90 min take a 15-20 min real break','Build up: start with 25 min (Pomodoro) if 90 feels hard']
+      },
+      {
+        icon:'🎸', title:'Learn a New Skill', time:'30 min / day',
+        desc:'Acquiring a new motor or cognitive skill strongly activates and develops the ACC.',
+        steps:['Pick something requiring sustained attention: instrument, chess, a language, drawing','Practice in focused 30-min sessions daily','Track tiny improvements to stay motivated']
+      },
+    ]
+  },
+  basalganglia: {
+    label: '⚙️ Basal Ganglia & Motivation',
+    color: '#9D97FF',
+    recs: [
+      {
+        icon:'🏆', title:'Micro-Habit Stacking', time:'Daily',
+        desc:'The basal ganglia runs on routine and reward loops. Stack new habits onto existing ones.',
+        steps:['Choose 1 habit you want to build','Attach it to something you already do (e.g. after coffee = journal)','Start absurdly small: 2 min is enough to build the loop','Celebrate immediately after — any positive signal']
+      },
+      {
+        icon:'🎯', title:'Dopamine Scheduling', time:'Daily',
+        desc:'Strategically place rewarding activities to prime motivation throughout the day.',
+        steps:['List activities that genuinely excite you (not passive scrolling)','Schedule one small reward after completing a task','Do not give yourself the reward before the task — order matters']
+      },
+      {
+        icon:'🌞', title:'Morning Sunlight & Movement', time:'10-15 min / morning',
+        desc:'Morning light + movement sets the dopamine rhythm for the entire day via basal ganglia circuits.',
+        steps:['Step outside within 30 min of waking','No sunglasses — eyes need the light signal','Combine with light movement: walk, stretch, or jump rope','This primes motivation for hours afterward']
+      },
+      {
+        icon:'🎲', title:'Novelty Seeking', time:'Weekly',
+        desc:'The basal ganglia thrives on novelty. New experiences spike dopamine and build motivation circuits.',
+        steps:['Try one new thing each week: a new route, food, activity, or skill','Keep a "novel experiences" list and check them off','Even tiny novelties count: new music, new podcast topic']
+      },
+    ]
+  },
+  hypothalamus: {
+    label: '🌡️ Hypothalamus — Stress & Homeostasis',
+    color: '#F4845F',
+    recs: [
+      {
+        icon:'🧂', title:'Cortisol Reset Protocol', time:'Daily routine',
+        desc:'Chronically high cortisol (from sustained stress) literally shrinks the hypothalamus. Structured daily rhythm is the antidote.',
+        steps:['Wake at the same time every day — even weekends','Eat breakfast within 1 hour of waking to stabilize cortisol','Avoid caffeine before 10am (let natural cortisol peak first)','Dim lights after 8pm to begin cortisol wind-down']
+      },
+      {
+        icon:'🧊', title:'Cold-then-Warm Contrast Therapy', time:'5 min / morning',
+        desc:'Alternating cold and warm water resets the hypothalamic-pituitary-adrenal (HPA) axis and trains stress resilience.',
+        steps:['Start shower warm for 2 min','Switch to cold for 30 sec — breathe through it','Switch back to warm for 1 min','End cold for 30 sec — repeat 2-3 cycles']
+      },
+      {
+        icon:'🥗', title:'Blood Sugar Stability', time:'Every meal',
+        desc:'The hypothalamus is the brain\'s hunger-hormone regulator. Blood sugar swings trigger cortisol and disrupt its balance.',
+        steps:['Eat protein + fat + fiber at every meal (no naked carbs)','Never skip meals when under stress','Avoid sugary snacks — replace with nuts, eggs, or yogurt','Eat every 4-5 hours on a consistent schedule']
+      },
+      {
+        icon:'🌸', title:'Restorative Yoga / Yin Yoga', time:'20 min, 3×/week',
+        desc:'Slow, held yoga poses directly activate the vagus nerve and calm hypothalamic stress signaling.',
+        steps:['Try Yin Yoga on YouTube — hold poses 3-5 min each','Focus on hip openers, spinal twists, and forward folds','Breathe slowly through the nose throughout','Do in the evening for the best cortisol-lowering effect']
+      },
+    ]
+  },
+  nucleus_accumbens: {
+    label: '✨ Nucleus Accumbens — Reward & Pleasure',
+    color: '#FFD166',
+    recs: [
+      {
+        icon:'🎯', title:'Dopamine Detox (Selective)', time:'1 day / week',
+        desc:'Constant cheap dopamine hits (scrolling, junk food, binge-watching) blunt the reward center. A weekly reset restores sensitivity.',
+        steps:['Choose one day to remove all "easy dopamine" sources (social media, streaming, junk food)','Replace with natural rewards: sunlight, movement, conversation, cooking','Notice which activities feel genuinely pleasurable after the reset','This is not deprivation — it\'s recalibration']
+      },
+      {
+        icon:'🏅', title:'Effort-Reward Pairing', time:'Daily',
+        desc:'The nucleus accumbens is most healthy when rewards come after effort — not before or independently.',
+        steps:['List 3 small tasks each morning','Only allow one pleasurable activity after completing each task','Be specific — "after I finish this report, I will make my favorite coffee"','This rebuilds the effort→reward neural pathway']
+      },
+      {
+        icon:'🎨', title:'Creative Expression', time:'30 min / day',
+        desc:'Creative activities produce a sustained, healthy dopamine release that doesn\'t cause the crash of passive consumption.',
+        steps:['Choose any creative outlet: drawing, writing, cooking, music, crafts','No pressure for it to be good — the process is what activates the reward circuit','Share your creation with someone — social reward amplifies the effect','Rotate between different creative forms to keep it fresh']
+      },
+      {
+        icon:'🤝', title:'Social Connection Rituals', time:'Daily micro-moments',
+        desc:'Genuine social connection triggers oxytocin which works synergistically with dopamine in the reward center.',
+        steps:['Send one meaningful (non-transactional) message to someone daily','Make eye contact and smile at people during the day','Call a friend weekly instead of texting','Notice the reward feeling during real connection vs. passive scrolling']
+      },
+    ]
+  },
+  ofc: {
+    label: '⚖️ Orbitofrontal Cortex — Judgment & Impulse',
+    color: '#A8E063',
+    recs: [
+      {
+        icon:'⏸️', title:'The 10-Minute Pause Rule', time:'On demand',
+        desc:'The OFC needs time to evaluate consequences. A forced pause between impulse and action is the most direct training tool.',
+        steps:['When you feel an impulse (to buy, eat, react, send), set a 10-min timer','Do something unrelated — walk, drink water, breathe','After 10 min, decide if the impulse still feels important','Most impulsive urges dissolve within 10 minutes — track this']
+      },
+      {
+        icon:'📊', title:'Consequence Mapping', time:'10 min / day',
+        desc:'The OFC processes future consequences of current choices. Visualizing outcomes trains it to weigh them properly.',
+        steps:['Each evening, pick one decision you made today','Write: "If I do this repeatedly for 30 days, what happens?"','Write both positive and negative downstream effects','This future-consequence thinking directly exercises the OFC']
+      },
+      {
+        icon:'🧩', title:'Emotional Regulation Therapy Techniques', time:'Daily practice',
+        desc:'DBT (Dialectical Behavior Therapy) techniques specifically target OFC-linked impulse-emotion control.',
+        steps:['Learn the STOP skill: Stop, Take a breath, Observe, Proceed mindfully','Practice "opposite action" — when anxious, do the feared thing calmly','Use "TIPP" for crises: Temperature, Intense exercise, Paced breathing, Paired muscle relaxation','Download the free DBT Coach app for guided practice']
+      },
+      {
+        icon:'🎭', title:'Perspective-Taking Practice', time:'10 min / day',
+        desc:'The OFC handles social-emotional judgment. Actively taking others\' perspectives rebuilds this circuitry.',
+        steps:['After any conflict or frustration, write the other person\'s perspective in full','Ask: "What might they be feeling? What might their intention have been?"','Read fiction — research shows it measurably improves OFC empathy circuits','Practice this especially before reacting to emails or messages']
+      },
+    ]
+  },
+  thalamus: {
+    label: '📡 Thalamus — Attention & Sensory Gating',
+    color: '#81ECEC',
+    recs: [
+      {
+        icon:'🔇', title:'Sensory Environment Design', time:'Daily setup',
+        desc:'The thalamus filters overwhelming sensory input. When overloaded, it leads to anxiety, brain fog, and dissociation. A calmer environment gives it relief.',
+        steps:['Identify your top sensory stressors (noise, clutter, bright light, notifications)','Eliminate or reduce at least one per day','Create a daily 20-min "sensory sanctuary" — dim light, quiet, no screens','Wear earplugs or noise-cancelling headphones during deep work']
+      },
+      {
+        icon:'😴', title:'Sleep Architecture Optimization', time:'Nightly',
+        desc:'The thalamus generates sleep spindles during NREM sleep — the mechanism that consolidates memory and restores attention. Deep sleep is essential.',
+        steps:['Target 8 hours with a consistent schedule','Try the "military method" for falling asleep in 2 min: relax face, shoulders, arms, legs, then clear mind for 10 sec','Use white noise or pink noise to buffer sound stimulation','Avoid alcohol — it blocks NREM sleep and disrupts thalamic spindle generation']
+      },
+      {
+        icon:'🎶', title:'Binaural Beats for Focus', time:'During work',
+        desc:'Binaural beats in the alpha (8-12Hz) and theta (4-8Hz) ranges synchronize thalamo-cortical circuits and improve attention gating.',
+        steps:['Search "40Hz binaural beats" or "alpha binaural beats" on YouTube/Spotify','Use headphones — the left-right difference is essential','Play at low volume during study, reading, or creative work','Start with 20 min and observe attention quality improvement']
+      },
+      {
+        icon:'🌊', title:'NSDR / Yoga Nidra', time:'20 min / day',
+        desc:'Non-Sleep Deep Rest (Yoga Nidra) resets the thalamic filter without sleep, reducing sensory hypersensitivity.',
+        steps:['Search "Yoga Nidra 20 minutes" on YouTube','Lie flat in a dark room, headphones in','Follow the body rotation and awareness instructions','Do after lunch or between work blocks — proven to restore focus as effectively as sleep']
+      },
+    ]
+  },
+  cerebellum: {
+    label: '🌀 Cerebellum — Emotional Timing & Flexibility',
+    color: '#DDA0DD',
+    recs: [
+      {
+        icon:'💃', title:'Rhythmic Movement Practice', time:'20 min / day',
+        desc:'The cerebellum is the brain\'s rhythm organ. Dance, drumming, and rhythmic exercise directly stimulate cerebellar development.',
+        steps:['Try any rhythmic activity: dancing, drumming, jump rope, skipping','Even walking to music with a beat counts — focus on matching your steps to the rhythm','Try dance tutorials on YouTube (no experience needed — the learning process is the medicine)','15-20 min daily is enough to see cerebellar benefits']
+      },
+      {
+        icon:'🏓', title:'Hand-Eye Coordination Sports', time:'30 min, 3×/week',
+        desc:'Sports requiring precise timing and spatial awareness (ping pong, tennis, juggling) are among the strongest cerebellar activators.',
+        steps:['Juggling is the most accessible — learn 3-ball juggling via YouTube in 20 min','Table tennis at a local club is ideal','Even tossing a ball against a wall and catching it works','The key is: precision + timing + unpredictability']
+      },
+      {
+        icon:'🎸', title:'Learn a Musical Instrument', time:'20 min / day',
+        desc:'Playing music is the single most cerebellar-intensive activity available — it requires timing, emotion, coordination, and real-time correction simultaneously.',
+        steps:['Start with piano (Simply Piano app) or ukulele (easiest string instrument)','Practice 20 min daily — even 4 notes repeated builds circuits','Learn one short piece, not many unfinished ones','Sing along while playing — dual-task cerebellar activation']
+      },
+      {
+        icon:'🧘', title:'Mindful Emotional Pacing', time:'Daily practice',
+        desc:'The cerebellum regulates the timing of emotional responses. Practicing deliberate "emotional slow-motion" trains this timing circuit.',
+        steps:['When you feel a strong emotion rising, physically slow down all movements','Speak more slowly, breathe more slowly, move more slowly','Notice the emotion without immediately acting on it — observe its arc','Journal afterward: "What happened before, during, and after the emotion?"']
+      },
+    ]
+  },
+  insula: {
+    label: '🫀 Insula & Self-Awareness',
+    color: '#F8BBD9',
+    recs: [
+      {
+        icon:'🧍', title:'Body Scan Meditation', time:'10 min / day',
+        desc:'The insula maps the body\'s internal state. Body scan practice directly grows insula gray matter.',
+        steps:['Lie or sit comfortably, close eyes','Slowly scan from toes to crown — notice any sensation','Don\'t judge sensations — just observe them','Use apps like Calm or Insight Timer\'s body scan series']
+      },
+      {
+        icon:'🤸', title:'Yoga or Somatic Movement', time:'20-30 min, 3×/week',
+        desc:'Insula activation requires mind-body connection — yoga, Tai Chi, or somatic movement are ideal.',
+        steps:['Try yoga with YouTube (Yoga with Adriene is excellent & free)','Or try somatic exercises: shaking, grounding, slow stretching','Focus on how movements feel internally, not how they look']
+      },
+      {
+        icon:'📔', title:'Emotion + Body Journaling', time:'10 min / day',
+        desc:'Writing about where you feel emotions in your body strengthens insula-cortex communication.',
+        steps:['After each log entry, ask: "Where do I feel this in my body?"','Write: "I feel [emotion] as [sensation] in my [body part]"','e.g. "I feel anxious as tightness in my chest"','This practice builds emotional granularity over time']
+      },
+    ]
+  },
+};
+
+function renderRecs() {
+  const content = document.getElementById('recsContent');
+  const avg = computeAvg();
+
+  if (!avg) {
+    content.innerHTML = `
+      <div class="card">
+        <div class="no-data-msg">
+          <div class="nd-icon">💡</div>
+          <p>Log at least <strong>3 days</strong> to receive your personalized action plan.</p>
+        </div>
+      </div>`;
+    return;
+  }
+
+  const tagFreq = getTagFrequency();
+  const totalDays = Object.values(logs).length;
+
+  // Score each structure
+  const scores = BRAIN_STRUCTURES.map(bs => {
+    let rawScore = bs.score(avg);
+    (bs.tagPenalty || []).forEach(tag => {
+      const freq = tagFreq[tag] || 0;
+      rawScore = Math.max(0, rawScore - (freq/totalDays)*15);
+    });
+    return { id: bs.id, score: Math.max(0, Math.min(100, Math.round(rawScore))) };
+  }).sort((a,b) => a.score - b.score);
+
+  // Prioritize lowest-performing structures (show top 6 needing support)
+  const priority = scores.slice(0, 6);
+  const html = priority.map(({ id, score }) => {
+    const db = RECS_DB[id];
+    if (!db) return '';
+    const status = statusFromScore(score);
+    const recCards = db.recs.map(r => {
+      const simType = getSim(r.title);
+      const ytUrl = getYT(r.title);
+      const safeTitle = r.title.replace(/'/g, "\\'").replace(/`/g, "'");
+      return `
+      <div class="rec-card" style="border-left-color:${db.color}">
+        <div class="rc-top">
+          <span class="rc-icon">${r.icon}</span>
+          <div>
+            <div class="rc-title">${r.title}</div>
+            <div class="rc-time">⏱ ${r.time}</div>
+          </div>
+        </div>
+        <div class="rc-desc">${r.desc}</div>
+        <div class="rc-steps">
+          <ul>${r.steps.map(s=>`<li>${s}</li>`).join('')}</ul>
+        </div>
+        <div class="rc-actions">
+          <a href="${ytUrl}" target="_blank" class="btn-video">▶ Video Guide</a>
+          ${simType ? `<button onclick="openSim('${simType}','${safeTitle}',event)" class="btn-sim">🔴 Try Live</button>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+
+    return `
+      <div class="card rec-section">
+        <h3 style="color:${db.color}">${db.label}
+          <span style="font-size:0.75rem;font-weight:500;color:var(--text-muted);background:rgba(255,255,255,0.06);padding:3px 10px;border-radius:50px;">Score: ${score}% — ${status.label}</span>
+        </h3>
+        <div class="rec-grid">${recCards}</div>
+      </div>`;
+  }).join('');
+
+  const allGood = scores.every(s => s.score >= 70);
+  content.innerHTML = allGood
+    ? `<div class="card"><div class="no-data-msg"><div class="nd-icon">🌟</div><p>All brain regions are functioning well! Keep up your current habits and continue logging to track your progress.</p></div></div>`
+    : html;
+}
+
+// ─────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────
+// Seed example data if empty (for demo)
+if (Object.keys(logs).length === 0) {
+  const today = new Date();
+  const sampleData = [
+    { daysAgo: 6, mood:4, energy:3, focus:4, stress:8, anxiety:7, motivation:3, clarity:3, sleep:5.5, emotions:['😰 Anxious','😔 Hopeless','😤 Frustrated'], thoughts:['Negative self-talk','Racing thoughts','Future worry'], behaviors:'Stayed in bed late, skipped gym, doom-scrolled for 2 hours.', notes:'Felt really off today.' },
+    { daysAgo: 5, mood:5, energy:4, focus:5, stress:7, anxiety:6, motivation:4, clarity:4, sleep:6, emotions:['😰 Anxious','😐 Numb'], thoughts:['Rumination','Forgetfulness','Mind fog'], behaviors:'Worked from home, ate well, avoided calls.', notes:'Slightly better.' },
+    { daysAgo: 4, mood:6, energy:5, focus:5, stress:6, anxiety:5, motivation:5, clarity:5, sleep:7, emotions:['😌 Calm','😕 Confused'], thoughts:['Mind fog','Indecisiveness'], behaviors:'Went for a 20 min walk, cooked dinner.', notes:'Walk helped my mood.' },
+    { daysAgo: 3, mood:5, energy:4, focus:4, stress:7, anxiety:7, motivation:3, clarity:3, sleep:5, emotions:['😰 Anxious','😠 Irritable'], thoughts:['Catastrophizing','Impulsive urges','Black & white thinking'], behaviors:'Skipped lunch, worked late, snapped at a friend.', notes:'Poor sleep is affecting everything.' },
+    { daysAgo: 2, mood:6, energy:6, focus:6, stress:5, anxiety:5, motivation:6, clarity:6, sleep:7.5, emotions:['😌 Calm','🥰 Grateful'], thoughts:['Clear thinking'], behaviors:'Gym, meal prep, journaled before bed.', notes:'Best day this week.' },
+    { daysAgo: 1, mood:7, energy:6, focus:7, stress:4, anxiety:4, motivation:7, clarity:7, sleep:8, emotions:['😊 Happy','💪 Confident','🥰 Grateful'], thoughts:['Creative flow','Clear thinking'], behaviors:'Morning run, focused work session, called a friend.', notes:'Feeling more like myself.' },
+  ];
+
+  sampleData.forEach(d => {
+    const date = new Date(today);
+    date.setDate(date.getDate() - d.daysAgo);
+    const dateStr = date.toISOString().slice(0,10);
+    const { daysAgo, ...rest } = d;
+    logs[dateStr] = { date: dateStr, ...rest };
+  });
+  saveLogs();
+}
+
+updateDayCounter();
+
+// ═══════════════════════════════════════════════════════════════
+// VIDEO + SIMULATION SYSTEM
+// ═══════════════════════════════════════════════════════════════
+
+const REC_EXTRAS = {
+  // PFC
+  'Mindful Decision Practice':                 { yt: 'mindful decision making daily practice brain prefrontal' },
+  'Dual N-Back Training':                      { yt: 'dual n-back working memory training tutorial free' },
+  'Pre-Commitment Planning':                   { yt: 'evening planning routine top 3 tasks productivity' },
+  'Cold Water Activation':                     { yt: 'cold water therapy brain focus clarity morning benefits' },
+  // Amygdala
+  '4-7-8 Breathing':                           { yt: '4-7-8 breathing technique guided anxiety nervous system', sim: 'breathing478' },
+  'Nature Walk (No Phone)':                    { yt: 'nature walk anxiety relief mindfulness grounding 20 minutes' },
+  'Bilateral Stimulation Music':               { yt: 'bilateral stimulation music EMDR therapy calm anxiety', sim: 'binaural' },
+  'Fear-to-Fact Journaling':                   { yt: 'affect labeling journaling anxiety Lieberman neuroscience' },
+  // Hippocampus
+  'Sleep Optimization Protocol':               { yt: 'sleep optimization protocol Huberman NREM hippocampus memory' },
+  'Aerobic Exercise':                          { yt: 'aerobic exercise neurogenesis hippocampus brain health' },
+  'Spaced Repetition Learning':                { yt: 'Anki spaced repetition tutorial beginner memory learning' },
+  'Anti-Inflammatory Diet':                    { yt: 'anti-inflammatory foods brain health omega-3 blueberries diet' },
+  // ACC
+  'Focused Attention Meditation':              { yt: 'focused attention meditation guided 15 minutes anterior cingulate', sim: 'focusTimer' },
+  'Single-Tasking Blocks':                     { yt: 'deep work single tasking Pomodoro focus Cal Newport', sim: 'pomodoroTimer' },
+  'Learn a New Skill':                         { yt: 'neuroplasticity learning new skill brain anterior cingulate' },
+  // Basal Ganglia
+  'Micro-Habit Stacking':                      { yt: 'habit stacking James Clear atomic habits how to' },
+  'Dopamine Scheduling':                       { yt: 'dopamine scheduling Huberman motivation reward daily protocol' },
+  'Morning Sunlight & Movement':               { yt: 'morning sunlight protocol dopamine circadian rhythm Huberman' },
+  'Novelty Seeking':                           { yt: 'novelty seeking dopamine reward brain health new experiences', sim: 'noveltySpin' },
+  // Hypothalamus
+  'Cortisol Reset Protocol':                   { yt: 'cortisol morning reset circadian rhythm Huberman HPA axis' },
+  'Cold-then-Warm Contrast Therapy':           { yt: 'contrast shower cold warm therapy stress HPA axis benefits', sim: 'breathingCalm' },
+  'Blood Sugar Stability':                     { yt: 'blood sugar stability meals protein fiber fat brain focus energy' },
+  'Restorative Yoga / Yin Yoga':               { yt: 'yin yoga restorative 20 minutes evening cortisol stress beginner' },
+  // Nucleus Accumbens
+  'Dopamine Detox (Selective)':                { yt: 'dopamine detox selective reset reward center nucleus accumbens' },
+  'Effort-Reward Pairing':                     { yt: 'effort reward pairing dopamine motivation habits nucleus accumbens' },
+  'Creative Expression':                       { yt: 'creative expression dopamine flow state neuroscience art' },
+  'Social Connection Rituals':                 { yt: 'social connection oxytocin dopamine reward brain health loneliness' },
+  // OFC
+  'The 10-Minute Pause Rule':                  { yt: 'impulse control 10 minute pause rule DBT orbitofrontal', sim: 'countdown10' },
+  'Consequence Mapping':                       { yt: 'consequence mapping future thinking decision orbitofrontal cortex' },
+  'Emotional Regulation Therapy Techniques':   { yt: 'DBT STOP skill TIPP emotional regulation guided tutorial' },
+  'Perspective-Taking Practice':               { yt: 'perspective taking empathy exercise theory of mind OFC' },
+  // Thalamus
+  'Sensory Environment Design':                { yt: 'sensory environment design calm sensitivity thalamus noise' },
+  'Sleep Architecture Optimization':           { yt: 'sleep architecture NREM spindles thalamus optimization Huberman' },
+  'Binaural Beats for Focus':                  { yt: '40hz gamma binaural beats thalamus focus headphones', sim: 'binaural' },
+  'NSDR / Yoga Nidra':                         { yt: 'NSDR yoga nidra 20 minutes guided non-sleep deep rest Huberman', sim: 'nsdrTimer' },
+  // Cerebellum
+  'Rhythmic Movement Practice':                { yt: 'dance rhythm movement cerebellum brain coordination tutorial' },
+  'Hand-Eye Coordination Sports':              { yt: 'juggling 3 balls tutorial beginner cerebellum coordination', sim: 'rhythmTap' },
+  'Learn a Musical Instrument':                { yt: 'piano beginner lesson Simply Piano cerebellum brain music' },
+  'Mindful Emotional Pacing':                  { yt: 'mindful emotional regulation slow down cerebellum timing practice' },
+  // Insula
+  'Body Scan Meditation':                      { yt: 'body scan meditation guided 10 minutes insula interoception', sim: 'bodyScan' },
+  'Yoga or Somatic Movement':                  { yt: 'yoga with Adriene somatic movement insula body awareness' },
+  'Emotion + Body Journaling':                 { yt: 'emotion body journaling interoception insula awareness guided' },
+};
+
+function getYT(title) {
+  const q = REC_EXTRAS[title]?.yt || (title + ' guided tutorial brain health how to');
+  return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
+}
+function getSim(title) { return REC_EXTRAS[title]?.sim || null; }
+
+// ─── Sim state & control ───────────────────────────────────────
+let simTimer = null;
+let simState = {};
+
+function openSim(type, title, e) {
+  if (e) e.stopPropagation();
+  clearSimTimer();
+  simState = {};
+  document.getElementById('simTitle').textContent = title;
+  document.getElementById('simSubtitle').textContent = '';
+  document.getElementById('simContent').innerHTML = '';
+  document.getElementById('simOverlay').classList.add('open');
+  const sims = {
+    breathing478:   () => buildBreathing([{n:'Inhale',d:4,c:'#6C63FF',cls:'expand'},{n:'Hold',d:7,c:'#FFB347',cls:'hold'},{n:'Exhale',d:8,c:'#43C6AC',cls:'exhale'}], '4-7-8 Breathing · calms the nervous system'),
+    breathingBox:   () => buildBreathing([{n:'Inhale',d:4,c:'#6C63FF',cls:'expand'},{n:'Hold',d:4,c:'#FFB347',cls:'hold'},{n:'Exhale',d:4,c:'#43C6AC',cls:'exhale'},{n:'Hold',d:4,c:'#DDA0DD',cls:'exhale'}], 'Box Breathing · used by Navy SEALs for stress control'),
+    breathingCalm:  () => buildBreathing([{n:'Inhale',d:4,c:'#6C63FF',cls:'expand'},{n:'Exhale',d:6,c:'#43C6AC',cls:'exhale'}], 'Calm Breath · activates the parasympathetic system'),
+    focusTimer:     () => buildTimer([5,10,15,20], 'Meditation / Focus Timer'),
+    pomodoroTimer:  () => buildTimer([25,50], 'Pomodoro Deep Work Timer — then take a 5 min break'),
+    countdown10:    () => buildTimer([10], '10-Minute Pause — let the impulse dissolve'),
+    nsdrTimer:      () => buildTimer([10,20,30], 'NSDR / Yoga Nidra Rest Timer'),
+    bodyScan:       () => buildBodyScan(),
+    rhythmTap:      () => buildRhythmTap(),
+    noveltySpin:    () => buildNoveltySpin(),
+    binaural:       () => buildBinaural(),
+  };
+  (sims[type] || (() => {}))();
+}
+
+function closeSim() { clearSimTimer(); document.getElementById('simOverlay').classList.remove('open'); }
+function closeSimOverlay(e) { if (e.target === e.currentTarget) closeSim(); }
+function clearSimTimer() {
+  if (simTimer) { clearInterval(simTimer); clearTimeout(simTimer); simTimer = null; }
+}
+
+// ─── BREATHING SIMULATOR ──────────────────────────────────────
+function buildBreathing(phases, subtitle) {
+  document.getElementById('simSubtitle').textContent = subtitle;
+  const chips = phases.map(p =>
+    `<span class="breath-phase-chip" style="color:${p.c};border-color:${p.c}44;background:${p.c}11">${p.n} ${p.d}s</span>`
+  ).join('');
+  document.getElementById('simContent').innerHTML = `
+    <div class="breath-container">
+      <div class="breath-ring">
+        <div class="breath-circle" id="bCircle"></div>
+        <div class="breath-center">
+          <div class="breath-phase-text" id="bPhase">Ready</div>
+          <div class="breath-count-text" id="bCount" style="color:var(--primary-light)">—</div>
+        </div>
+      </div>
+      <div class="breath-phases-row">${chips}</div>
+      <div class="breath-cycle-count" id="bCycles">Cycles completed: 0</div>
+      <div class="sim-controls">
+        <button class="sim-btn-main" id="bStartBtn" onclick="breathToggle()">▶ Start</button>
+        <button class="sim-btn-sec" onclick="breathReset()">↺ Reset</button>
+      </div>
+    </div>`;
+  simState = { phases, running:false, phaseIdx:0, countDown:phases[0].d, cycles:0 };
+}
+function breathTick() {
+  const s = simState;
+  const p = s.phases[s.phaseIdx];
+  const circle = document.getElementById('bCircle');
+  document.getElementById('bPhase').textContent = p.n;
+  document.getElementById('bCount').textContent = s.countDown;
+  document.getElementById('bCount').style.color = p.c;
+  circle.className = 'breath-circle ' + p.cls;
+  circle.style.borderColor = p.c;
+  s.countDown--;
+  if (s.countDown < 0) {
+    s.phaseIdx = (s.phaseIdx + 1) % s.phases.length;
+    if (s.phaseIdx === 0) { s.cycles++; document.getElementById('bCycles').textContent = 'Cycles completed: ' + s.cycles; }
+    s.countDown = s.phases[s.phaseIdx].d;
+  }
+}
+function breathToggle() {
+  if (simState.running) {
+    clearSimTimer(); simState.running = false;
+    document.getElementById('bStartBtn').textContent = '▶ Resume';
+  } else {
+    simState.running = true;
+    document.getElementById('bStartBtn').textContent = '⏸ Pause';
+    breathTick();
+    simTimer = setInterval(breathTick, 1000);
+  }
+}
+function breathReset() {
+  clearSimTimer(); simState.running = false; simState.phaseIdx = 0; simState.cycles = 0;
+  simState.countDown = simState.phases[0].d;
+  document.getElementById('bPhase').textContent = 'Ready';
+  document.getElementById('bCount').textContent = '—';
+  document.getElementById('bCycles').textContent = 'Cycles completed: 0';
+  document.getElementById('bCircle').className = 'breath-circle';
+  document.getElementById('bStartBtn').textContent = '▶ Start';
+}
+
+// ─── TIMER ────────────────────────────────────────────────────
+function buildTimer(presets, subtitle) {
+  document.getElementById('simSubtitle').textContent = subtitle;
+  const opts = presets.map((v,i) =>
+    `<button class="timer-opt${i===0?' active':''}" onclick="timerSetPreset(${v},this)">${v} min</button>`
+  ).join('');
+  const total = presets[0] * 60;
+  const circ = 2 * Math.PI * 88;
+  document.getElementById('simContent').innerHTML = `
+    <div class="timer-options">${opts}</div>
+    <div class="timer-display">
+      <svg class="timer-svg" viewBox="0 0 200 200">
+        <circle class="timer-bg" cx="100" cy="100" r="88"/>
+        <circle class="timer-arc" id="tArc" cx="100" cy="100" r="88"
+          stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="0"/>
+      </svg>
+      <div class="timer-text-wrap">
+        <div class="timer-time" id="tDisplay">${fmtTime(total)}</div>
+        <div class="timer-label-sm" id="tStatus">Ready</div>
+      </div>
+    </div>
+    <div class="sim-controls">
+      <button class="sim-btn-main" id="tStartBtn" onclick="timerToggle()">▶ Start</button>
+      <button class="sim-btn-sec" onclick="timerReset()">↺ Reset</button>
+    </div>`;
+  simState = { total, remaining: total, running: false, circ };
+}
+function fmtTime(s) {
+  return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+}
+function timerTick() {
+  simState.remaining--;
+  if (simState.remaining <= 0) {
+    simState.remaining = 0; clearSimTimer(); simState.running = false;
+    document.getElementById('tStatus').textContent = '✅ Complete!';
+    document.getElementById('tStartBtn').textContent = '▶ Start';
+    playBell();
+  }
+  document.getElementById('tDisplay').textContent = fmtTime(simState.remaining);
+  const pct = simState.remaining / simState.total;
+  const offset = simState.circ * (1 - pct);
+  const arc = document.getElementById('tArc');
+  arc.style.strokeDashoffset = offset;
+  arc.style.stroke = `hsl(${Math.round(pct * 130)},75%,55%)`;
+}
+function timerToggle() {
+  if (simState.running) {
+    clearSimTimer(); simState.running = false;
+    document.getElementById('tStartBtn').textContent = '▶ Resume';
+    document.getElementById('tStatus').textContent = 'Paused';
+  } else {
+    simState.running = true;
+    document.getElementById('tStartBtn').textContent = '⏸ Pause';
+    document.getElementById('tStatus').textContent = 'Running…';
+    simTimer = setInterval(timerTick, 1000);
+  }
+}
+function timerReset() {
+  clearSimTimer(); simState.running = false;
+  simState.remaining = simState.total;
+  document.getElementById('tDisplay').textContent = fmtTime(simState.total);
+  document.getElementById('tStatus').textContent = 'Ready';
+  document.getElementById('tStartBtn').textContent = '▶ Start';
+  const arc = document.getElementById('tArc');
+  if (arc) { arc.style.strokeDashoffset = 0; arc.style.stroke = 'var(--primary)'; }
+}
+function timerSetPreset(mins, btn) {
+  clearSimTimer(); simState.running = false;
+  simState.total = mins * 60; simState.remaining = simState.total;
+  document.querySelectorAll('.timer-opt').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  timerReset();
+}
+function playBell() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [528, 396, 264].forEach((freq, i) => {
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0, ctx.currentTime + i * 0.8);
+      gain.gain.linearRampToValueAtTime(0.4, ctx.currentTime + i * 0.8 + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.8 + 1.5);
+      osc.start(ctx.currentTime + i * 0.8);
+      osc.stop(ctx.currentTime + i * 0.8 + 1.6);
+    });
+  } catch(e) {}
+}
+
+// ─── BODY SCAN ────────────────────────────────────────────────
+const SCAN_STEPS = [
+  { zone:'👣 Feet & Toes', inst:'Bring your full attention to your feet. Notice warmth, tingling, or pressure. Simply observe without changing anything.' },
+  { zone:'🦵 Calves & Shins', inst:'Move awareness up to your lower legs. Feel any contact with the surface. Let any tension soften on the exhale.' },
+  { zone:'🦵 Knees & Thighs', inst:'Notice the weight of your thighs. Are the muscles tight or relaxed? Breathe into this area and let it release.' },
+  { zone:'🧘 Hips & Pelvis', inst:'The hips often hold deep tension. Notice any tightness. With each exhale, allow the muscles to let go a little more.' },
+  { zone:'🫁 Abdomen', inst:'Observe the rise and fall of your belly with each breath. Notice any holding or tightness. Breathe gently into this space.' },
+  { zone:'❤️ Chest & Heart', inst:'Feel your heartbeat if you can. Notice the expansion and contraction with each breath. Let any chest tightness soften.' },
+  { zone:'🔙 Lower Back', inst:'Many people hold tension here. Observe any sensations — pressure, ache, warmth. Breathe into the lower back and release.' },
+  { zone:'💪 Upper Back & Shoulders', inst:'The shoulders are a key tension zone. Notice if they are lifted or tight. Let them drop and relax on the exhale.' },
+  { zone:'🤲 Arms & Hands', inst:'Feel the weight of your arms. Notice any tingling in the fingers. Let your hands be completely open and relaxed.' },
+  { zone:'😤 Neck & Throat', inst:'This area holds emotional tension. Notice any constriction or tightness. Breathe gently and let the neck muscles release.' },
+  { zone:'😌 Face & Head', inst:'Relax your jaw, unclench your teeth, soften your forehead. Let your eyes rest gently. Feel your whole face become smooth.' },
+  { zone:'✨ Whole Body', inst:'Expand your awareness to your entire body as a whole. Feel yourself as complete and integrated. Rest in this full-body presence.' },
+];
+const SCAN_EMOJIS = ['👣','🦵','🦵','🧘','🫁','❤️','🔙','💪','🤲','😤','😌','✨'];
+
+function buildBodyScan() {
+  document.getElementById('simSubtitle').textContent = 'Guided body awareness · 30 seconds per zone · builds insula connectivity';
+  document.getElementById('simContent').innerHTML = `
+    <div class="scan-body" id="scanEmoji">${SCAN_EMOJIS[0]}</div>
+    <div class="scan-step" id="scanZone">${SCAN_STEPS[0].zone}</div>
+    <div class="scan-instruction" id="scanInst">${SCAN_STEPS[0].inst}</div>
+    <div class="scan-step-count" id="scanCount">Step 1 of ${SCAN_STEPS.length}</div>
+    <div class="scan-progress-bar"><div class="scan-progress-fill" id="scanProg" style="width:${100/SCAN_STEPS.length}%"></div></div>
+    <div class="sim-controls">
+      <button class="sim-btn-main" id="scanBtn" onclick="scanToggle()">▶ Start Auto-Guide</button>
+      <button class="sim-btn-sec" onclick="scanNext()">Next › (manual)</button>
+    </div>`;
+  simState = { step:0, running:false, stepRemaining:30 };
+}
+function scanTick() {
+  simState.stepRemaining--;
+  if (simState.stepRemaining <= 0) {
+    simState.step++;
+    if (simState.step >= SCAN_STEPS.length) {
+      clearSimTimer(); simState.running = false;
+      document.getElementById('scanBtn').textContent = '✅ Complete!';
+      document.getElementById('scanZone').textContent = 'Scan Complete ✨';
+      document.getElementById('scanInst').textContent = 'Well done. Take a few slow breaths and gently return your awareness to the room. Notice how you feel.';
+      document.getElementById('scanProg').style.width = '100%';
+      return;
+    }
+    simState.stepRemaining = 30;
+    updateScanUI();
+  }
+}
+function updateScanUI() {
+  const s = SCAN_STEPS[simState.step];
+  document.getElementById('scanZone').textContent = s.zone;
+  document.getElementById('scanInst').textContent = s.inst;
+  document.getElementById('scanEmoji').textContent = SCAN_EMOJIS[simState.step];
+  document.getElementById('scanCount').textContent = `Step ${simState.step+1} of ${SCAN_STEPS.length}`;
+  document.getElementById('scanProg').style.width = `${((simState.step+1)/SCAN_STEPS.length)*100}%`;
+}
+function scanToggle() {
+  if (simState.running) {
+    clearSimTimer(); simState.running = false;
+    document.getElementById('scanBtn').textContent = '▶ Resume';
+  } else {
+    simState.running = true;
+    document.getElementById('scanBtn').textContent = '⏸ Pause';
+    simTimer = setInterval(scanTick, 1000);
+  }
+}
+function scanNext() {
+  simState.step = Math.min(simState.step+1, SCAN_STEPS.length-1);
+  simState.stepRemaining = 30;
+  updateScanUI();
+}
+
+// ─── RHYTHM TAP GAME ─────────────────────────────────────────
+const RT_EMOJIS = ['🎯','⭐','🎵','💥','🎪','🌟'];
+function buildRhythmTap() {
+  document.getElementById('simSubtitle').textContent = 'Tap the glowing circles in time · trains cerebellum timing & coordination';
+  document.getElementById('simContent').innerHTML = `
+    <div class="rhythm-header">
+      <div class="rhythm-score" id="rtScore">0</div>
+      <div class="rhythm-combo" id="rtCombo">Tap to score — combos multiply points!</div>
+    </div>
+    <div class="rhythm-game" id="rtGame"></div>
+    <div class="sim-controls">
+      <button class="sim-btn-main" id="rtBtn" onclick="rtStart()">▶ Start</button>
+      <button class="sim-btn-sec" onclick="rtStop()">Stop</button>
+    </div>`;
+  const game = document.getElementById('rtGame');
+  const N = 6, R = 100;
+  for (let i = 0; i < N; i++) {
+    const angle = (i / N) * 2 * Math.PI - Math.PI / 2;
+    const x = 135 + R * Math.cos(angle);
+    const y = 135 + R * Math.sin(angle);
+    const t = document.createElement('div');
+    t.className = 'rhythm-target';
+    t.style.cssText = `left:${x}px;top:${y}px;background:rgba(255,255,255,0.04);`;
+    t.textContent = RT_EMOJIS[i];
+    t.dataset.idx = i;
+    t.onclick = () => rtTap(i);
+    game.appendChild(t);
+  }
+  simState = { score:0, combo:0, active:-1, running:false };
+}
+function rtStart() {
+  simState.running = true; simState.score = 0; simState.combo = 0; simState.active = -1;
+  document.getElementById('rtScore').textContent = '0';
+  document.getElementById('rtBtn').textContent = '🎮 Playing…';
+  rtNextTarget();
+}
+function rtNextTarget() {
+  if (!simState.running) return;
+  if (simState.active >= 0) {
+    const prev = document.querySelector(`.rhythm-target[data-idx="${simState.active}"]`);
+    if (prev && !prev.classList.contains('hit')) {
+      prev.classList.add('miss'); prev.style.background = 'rgba(255,107,107,0.35)';
+      simState.combo = 0; document.getElementById('rtCombo').textContent = '❌ Miss!';
+      setTimeout(() => { prev.className = 'rhythm-target'; prev.style.background='rgba(255,255,255,0.04)'; }, 300);
+    }
+  }
+  let next; do { next = Math.floor(Math.random() * 6); } while (next === simState.active);
+  simState.active = next;
+  const el = document.querySelector(`.rhythm-target[data-idx="${next}"]`);
+  el.classList.add('active'); el.style.background = 'rgba(108,99,255,0.4)';
+  const speed = Math.max(450, 1100 - simState.score * 4);
+  simTimer = setTimeout(rtNextTarget, speed);
+}
+function rtTap(idx) {
+  if (!simState.running || idx !== simState.active) return;
+  clearTimeout(simTimer);
+  const el = document.querySelector(`.rhythm-target[data-idx="${idx}"]`);
+  el.classList.add('hit'); el.style.background = 'rgba(86,207,178,0.5)'; el.style.borderColor = '#56CFB2';
+  simState.combo++; simState.score += simState.combo;
+  document.getElementById('rtScore').textContent = simState.score;
+  document.getElementById('rtCombo').textContent = simState.combo > 2 ? `🔥 ${simState.combo}x Combo!` : (simState.combo > 1 ? `✅ ${simState.combo}x!` : '✅ Hit!');
+  setTimeout(() => {
+    el.className = 'rhythm-target'; el.style.background = 'rgba(255,255,255,0.04)'; el.style.borderColor = 'transparent';
+    simState.active = -1; rtNextTarget();
+  }, 280);
+}
+function rtStop() {
+  clearSimTimer(); simState.running = false;
+  if (simState.active >= 0) {
+    const el = document.querySelector(`.rhythm-target[data-idx="${simState.active}"]`);
+    if (el) { el.className = 'rhythm-target'; el.style.background = 'rgba(255,255,255,0.04)'; }
+  }
+  simState.active = -1;
+  document.getElementById('rtBtn').textContent = '▶ Start';
+  document.getElementById('rtCombo').textContent = `Final score: ${simState.score}`;
+}
+
+// ─── NOVELTY SPINNER ─────────────────────────────────────────
+const NOVELTY_IDEAS = [
+  '📍 Walk a route you have never taken before',
+  '🍜 Cook a dish from a country you have never tried',
+  '🎨 Draw or paint something — no skill required',
+  '📚 Open a random Wikipedia article and explore it',
+  '🎵 Listen to a music genre you normally skip',
+  '🌍 Watch a 10-min documentary on something unfamiliar',
+  '✍️ Write a short story starting with a random first line',
+  '🧩 Try a puzzle, crossword, or Sudoku for the first time',
+  '📞 Call someone you have not spoken to in 6+ months',
+  '🌱 Buy a plant and learn how to care for it',
+  '🎭 Watch a stand-up comedian you have never seen',
+  '🤸 Try a YouTube workout style you have never done',
+  '🍳 Make breakfast for dinner — break the pattern',
+  '🔭 Download Google Sky and explore constellations',
+  '📖 Read the first chapter of a book you would never choose',
+  '🎲 Play a board game with someone new',
+  '🖼️ Visit a museum, gallery, or cultural site nearby',
+];
+function buildNoveltySpin() {
+  document.getElementById('simSubtitle').textContent = 'Your brain craves novelty — spin for a surprise activity!';
+  document.getElementById('simContent').innerHTML = `
+    <div class="spinner-result" id="spinResult">Click the wheel or button to spin!</div>
+    <div class="spinner-wheel" id="spinWheel" onclick="doSpin()">
+      <div class="spinner-inner">🎰</div>
+    </div>
+    <div class="sim-controls">
+      <button class="sim-btn-main" onclick="doSpin()">🎲 Spin!</button>
+    </div>`;
+  simState = { spinning:false, deg:0 };
+}
+function doSpin() {
+  if (simState.spinning) return;
+  simState.spinning = true;
+  simState.deg += 720 + Math.random() * 720;
+  document.getElementById('spinWheel').style.transform = `rotate(${simState.deg}deg)`;
+  document.getElementById('spinResult').textContent = '⏳ Spinning…';
+  setTimeout(() => {
+    document.getElementById('spinResult').textContent =
+      NOVELTY_IDEAS[Math.floor(Math.random() * NOVELTY_IDEAS.length)];
+    simState.spinning = false;
+  }, 1650);
+}
+
+// ─── BINAURAL GUIDE ──────────────────────────────────────────
+function buildBinaural() {
+  document.getElementById('simSubtitle').textContent = 'Requires headphones — the L-R frequency difference creates the beat your brain entrains to';
+  document.getElementById('simContent').innerHTML = `
+    <div style="font-size:52px;margin-bottom:12px;">🎧</div>
+    <p style="font-size:0.82rem;color:var(--text-muted);line-height:1.65;margin-bottom:20px;text-align:left;">
+      Binaural beats play two slightly different frequencies in each ear. Your brain perceives the <em>difference</em> as a beat and synchronizes to it — a process called neural entrainment.<br><br>
+      <strong style="color:#56CFB2">40Hz Gamma</strong> → sharp focus, thalamus activation, cognitive clarity<br>
+      <strong style="color:#9D97FF">10Hz Alpha</strong> → calm alertness, creative flow<br>
+      <strong style="color:#FFB347">6Hz Theta</strong> → deep relaxation, memory consolidation<br>
+      <strong style="color:#F8BBD9">2Hz Delta</strong> → deep sleep, recovery
+    </p>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <a href="https://www.youtube.com/results?search_query=40hz+gamma+binaural+beats+focus" target="_blank" class="btn-video" style="justify-content:center;padding:10px 16px;font-size:0.82rem;">▶ 40Hz Gamma — Focus & Clarity</a>
+      <a href="https://www.youtube.com/results?search_query=10hz+alpha+binaural+beats+calm+creativity" target="_blank" class="btn-video" style="justify-content:center;padding:10px 16px;font-size:0.82rem;">▶ Alpha — Calm Creative Flow</a>
+      <a href="https://www.youtube.com/results?search_query=6hz+theta+binaural+beats+relaxation+memory" target="_blank" class="btn-video" style="justify-content:center;padding:10px 16px;font-size:0.82rem;">▶ Theta — Deep Rest & Memory</a>
+      <a href="https://www.youtube.com/results?search_query=bilateral+stimulation+music+EMDR+anxiety" target="_blank" class="btn-video" style="justify-content:center;padding:10px 16px;font-size:0.82rem;">▶ Bilateral Stimulation — EMDR Calm</a>
+    </div>`;
+}
+</script>
+</body>
+</html>
